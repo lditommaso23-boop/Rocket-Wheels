@@ -1015,17 +1015,78 @@ let trackPath = [];
 let trackType = 'oval';
 let trackLength = 0;
 
+
 function buildTrack() {
-  trackType = 'oval';
+  const selectedTrack = $('trackSelect')?.value || 'oval';
+  trackType = selectedTrack;
+
   const source = [];
+  const samples = TRACK_SAMPLES;
 
-  for (let i = 0; i < TRACK_SAMPLES; i++) {
-    const angle = (i / TRACK_SAMPLES) * Math.PI * 2;
+  let vertices;
 
-    source.push({
-      x: 500 + Math.cos(angle) * 315,
-      y: 325 + Math.sin(angle) * 205,
-    });
+  if (trackType === 'triangle') {
+    vertices = [
+      { x: 500, y: 100 },
+      { x: 830, y: 550 },
+      { x: 170, y: 550 },
+    ];
+  } else if (trackType === 'square') {
+    vertices = [
+      { x: 200, y: 100 },
+      { x: 800, y: 100 },
+      { x: 800, y: 550 },
+      { x: 200, y: 550 },
+    ];
+  } else if (trackType === 'trapezoid') {
+    vertices = [
+      { x: 350, y: 100 },
+      { x: 650, y: 100 },
+      { x: 850, y: 550 },
+      { x: 150, y: 550 },
+    ];
+  }
+
+  if (vertices) {
+    const count = vertices.length;
+
+    for (let i = 0; i < samples; i++) {
+      const position = (i / samples) * count;
+      const segment = Math.floor(position);
+      const t = position - segment;
+
+      const p0 = vertices[(segment - 1 + count) % count];
+      const p1 = vertices[segment % count];
+      const p2 = vertices[(segment + 1) % count];
+      const p3 = vertices[(segment + 2) % count];
+
+      const t2 = t * t;
+      const t3 = t2 * t;
+
+      source.push({
+        x: 0.5 * (
+          2 * p1.x +
+          (-p0.x + p2.x) * t +
+          (2*p0.x - 5*p1.x + 4*p2.x - p3.x) * t2 +
+          (-p0.x + 3*p1.x - 3*p2.x + p3.x) * t3
+        ),
+        y: 0.5 * (
+          2 * p1.y +
+          (-p0.y + p2.y) * t +
+          (2*p0.y - 5*p1.y + 4*p2.y - p3.y) * t2 +
+          (-p0.y + 3*p1.y - 3*p2.y + p3.y) * t3
+        )
+      });
+    }
+  } else {
+    for (let i = 0; i < samples; i++) {
+      const angle = (i / samples) * Math.PI * 2;
+
+      source.push({
+        x: 500 + Math.cos(angle) * 315,
+        y: 325 + Math.sin(angle) * 205,
+      });
+    }
   }
 
   let startIndex = 0;
@@ -1033,7 +1094,8 @@ function buildTrack() {
 
   source.forEach((point, index) => {
     const score =
-      Math.abs(point.x - 500) + Math.abs(point.y - 130) * 2;
+      Math.abs(point.x - 500) +
+      Math.abs(point.y - 130) * 2;
 
     if (score < best) {
       best = score;
@@ -1041,7 +1103,8 @@ function buildTrack() {
     }
   });
 
-  const forward = source.slice(startIndex).concat(source.slice(0, startIndex));
+  const forward = source.slice(startIndex)
+    .concat(source.slice(0, startIndex));
 
   if (forward[1].x >= forward[0].x) {
     trackPath = forward;
@@ -1053,13 +1116,14 @@ function buildTrack() {
 
   trackLength = 0;
 
-  for (let i = 0; i < TRACK_SAMPLES; i++) {
+  for (let i = 0; i < samples; i++) {
     const a = trackPath[i];
-    const b = trackPath[(i + 1) % TRACK_SAMPLES];
+    const b = trackPath[(i + 1) % samples];
 
     trackLength += Math.hypot(b.x - a.x, b.y - a.y);
   }
 }
+
 
 function trackPoint(progress, lane = 0) {
   const t = ((progress % 1) + 1) % 1;
@@ -2335,17 +2399,33 @@ addButtonListener('winnerExitButton', () => {
 // INITIALIZE ROCKET WHEELS
 // =====================================================
 
+
 const trackMenu = $('trackSelect');
 
 if (trackMenu) {
-  Array.from(trackMenu.options).forEach((option) => {
-    if (option.value !== 'oval') {
-      option.remove();
+  const tracks = [
+    { value: 'oval', label: 'Oval Circuit' },
+    { value: 'trapezoid', label: 'Trapezoid Circuit' },
+    { value: 'triangle', label: 'Triangle Circuit' },
+    { value: 'square', label: 'Square Circuit' }
+  ];
+
+  tracks.forEach((track) => {
+    if (!Array.from(trackMenu.options).some(
+      (option) => option.value === track.value
+    )) {
+      const option = document.createElement('option');
+      option.value = track.value;
+      option.textContent = track.label;
+      trackMenu.appendChild(option);
     }
   });
 
-  trackMenu.value = 'oval';
+  if (!tracks.some((track) => track.value === trackMenu.value)) {
+    trackMenu.value = 'oval';
+  }
 }
+
 
 updateCash();
 drawGarage();
