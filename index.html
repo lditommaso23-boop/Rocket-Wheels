@@ -1,0 +1,206 @@
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+
+<div id="game">
+  <header class="topbar">
+    <h1>🏁 Rocket Wheels</h1>
+    <div class="cash">💰 $<span id="cash">0</span></div>
+  </header>
+
+  <nav class="menu">
+    <button data-screen="home">🏠 Home</button>
+    <button data-screen="garage">🚗 Garage</button>
+    <button data-screen="shop">🛒 Shop</button>
+    <button data-screen="raceMenu">🏁 Race</button>
+    <button data-screen="bossMenu">👑 Bosses</button>
+    <button data-screen="afk">💤 AFK</button>
+  </nav>
+
+  <main>
+    <section id="home" class="screen active">
+      <div class="hero">
+        <h2>Welcome to Rocket Wheels</h2>
+        <p>Upgrade your car, challenge the bosses, and become a racing champion.</p>
+        <button class="big pink" data-screen="raceMenu">🏎️ Start Racing</button>
+      </div>
+
+      <div class="home-grid">
+        <div class="home-card purple">
+          <h3>🚗 Your Garage</h3>
+          <p>Customize your racing machine.</p>
+          <button data-screen="garage">Visit Garage</button>
+        </div>
+        <div class="home-card orange">
+          <h3>🛒 Upgrade Shop</h3>
+          <p>Get faster engines and better wheels.</p>
+          <button data-screen="shop">Visit Shop</button>
+        </div>
+        <div class="home-card green">
+          <h3>👑 Boss Challenges</h3>
+          <p>Beat six powerful racing bosses.</p>
+          <button data-screen="bossMenu">Challenge Bosses</button>
+        </div>
+        <div class="home-card blue">
+          <h3>💤 AFK Chamber</h3>
+          <p>Earn $5 every 60 seconds.</p>
+          <button data-screen="afk">Enter Chamber</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="garage" class="screen">
+      <h2>🚗 Your Garage</h2>
+      <div class="garage-layout">
+        <div class="garage-display">
+          <div class="garage-lights">✦ ✦ ✦ ✦ ✦</div>
+          <canvas id="garageCanvas" width="520" height="300"></canvas>
+          <h3 id="garageCarName">Starter Car</h3>
+          <p>YOUR CURRENT RACING MACHINE</p>
+        </div>
+        <div class="garage-options">
+          <h3>Equipped upgrades</h3>
+          <div id="garageUpgrades"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="shop" class="screen">
+      <h2>🛒 Upgrade Shop</h2>
+      <p>Choose a category to browse your upgrades.</p>
+      <div id="shopTabs" class="shop-tabs">
+        <button data-category="body">🚘 Bodies</button>
+        <button data-category="engine">⚡ Engines</button>
+        <button data-category="wheels">🛞 Wheels</button>
+        <button data-category="trail">✨ Trails</button>
+      </div>
+      <div id="shopHeading"></div>
+      <div id="shopList" class="shop-grid"></div>
+    </section>
+
+    <section id="raceMenu" class="screen">
+      <h2>🏁 Race Setup</h2>
+      <div class="setup-grid">
+        <label>Track
+          <select id="trackSelect">
+            <option value="oval">Circle Track</option>
+            <option value="trapezoid">Trapezoid Circuit</option>
+          </select>
+        </label>
+        <label>Difficulty
+          <select id="difficultySelect">
+            <option value="easy">Easy</option>
+            <option value="medium">Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+        </label>
+        <label>Background
+          <select id="backgroundSelect">
+            <option value="normal">Green Fields</option>
+            <option value="city">City</option>
+            <option value="desert">Desert</option>
+          </select>
+        </label>
+        <label>Players
+          <select id="playerCount">
+            <option value="1">1 Player</option>
+            <option value="2">2 Players (Local)</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="info-panel">
+        <b>Player 1:</b> W/A/S/D or arrow keys
+        <br><b>Player 2:</b> I/J/K/L
+        <br>5 laps · Manual steering · Track barriers enabled
+      </div>
+
+      <button id="startRaceButton" class="big pink">🏎️ START RACE</button>
+    </section>
+
+    <section id="bossMenu" class="screen">
+      <h2>👑 Boss Challenges</h2>
+      <p>Defeat each boss for a reward and permanently increase your race-win multiplier.</p>
+      <div class="multiplier-panel">
+        <span>YOUR RACE WIN MULTIPLIER</span>
+        <strong id="multiplierDisplay">x1.00</strong>
+        <small id="bossProgress">0 / 6 bosses defeated</small>
+      </div>
+      <div id="bossList" class="boss-grid"></div>
+    </section>
+
+    <section id="race" class="screen">
+      <div class="race-heading">
+        <div>
+          <h2 id="raceTitle">🏁 Race</h2>
+          <p id="raceStatus">Good luck!</p>
+        </div>
+        <button id="exitRaceButton" class="orange">Exit Race</button>
+      </div>
+
+      <div class="race-hud">
+        <span id="lapDisplay">Lap: 0 / 5</span>
+        <span id="speedDisplay">Speed: 0</span>
+        <span id="positionDisplay">Position: 1st</span>
+      </div>
+
+      <canvas id="raceCanvas" width="1000" height="650"></canvas>
+
+      <!-- MOBILE TOUCH CONTROLS -->
+      <div class="mobile-controls">
+
+        <div class="joystick-area">
+          <div
+            id="touchJoystick"
+            class="joystick-base"
+            aria-label="Steering joystick"
+          >
+            <div id="touchStick" class="joystick-knob">
+              <span>✥</span>
+            </div>
+          </div>
+          <span class="control-caption">STEER</span>
+        </div>
+
+        <div class="mobile-music-area">
+          <button
+            id="mobileMusicButton"
+            class="mobile-music-button"
+            type="button"
+            aria-label="Toggle music"
+          >
+            🎵
+          </button>
+          <span class="control-caption">MUSIC</span>
+        </div>
+
+      </div>
+
+      <div class="controls">
+        <b>Player 1:</b> W / ↑ accelerate · S / ↓ brake · A / ← left · D / → right
+        <br>
+        <b>Player 2:</b> I accelerate · K brake · J left · L right
+      </div>
+    </section>
+
+    <section id="afk" class="screen">
+      <div class="afk-card">
+        <div class="afk-emoji">💰</div>
+        <h2>AFK Chamber</h2>
+        <p>Earn $5 every 60 seconds while you stay here.</p>
+        <div id="afkCountdown" class="countdown">60</div>
+        <p>Seconds until your next payment</p>
+        <h3>Earned this visit: $<span id="afkEarned">0</span></h3>
+        <button id="leaveAfkButton" class="orange">Leave Chamber</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="winnerModal" class="modal hidden">
+    <div class="modal-card">
+      <h2 id="winnerTitle">🏆 Race Finished!</h2>
+      <p id="winnerMessage"></p>
+      <button id="replayButton" class="pink">Race Again</button>
+      <button id="winnerExitButton" class="orange">Back to Menu</button>
+    </div>
+  </div>
+</div>
