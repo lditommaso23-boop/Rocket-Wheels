@@ -587,11 +587,15 @@ function createTouchArrowControls() {
 
 function updateTouchArrowVisibility(screenName) {
   const controls = document.querySelector('.mobile-controls');
-  if (!controls) return;
+  if (!controls) {
+    console.warn('Mobile controls container not found!');
+    return;
+  }
 
-  controls.style.display = screenName === 'race' ? '' : 'none';
-
-  if (screenName !== 'race') {
+  if (screenName === 'race') {
+    controls.style.display = 'flex';
+  } else {
+    controls.style.display = 'none';
     resetTouchArrows();
   }
 }
