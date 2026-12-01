@@ -1,6 +1,6 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<link rel="stylesheet" href="style.css">
+
 <div id="game">
   <header class="topbar">
     <h1>🏁 Rocket Wheels</h1>
@@ -82,7 +82,9 @@
       <div class="setup-grid">
         <label>Track
           <select id="trackSelect">
-            <option value="oval">Circle Track</option>
+            <option value="oval">Oval Circuit</option>
+            <option value="triangle">Triangle Circuit</option>
+            <option value="square">Square Circuit</option>
             <option value="trapezoid">Trapezoid Circuit</option>
           </select>
         </label>
@@ -107,13 +109,13 @@
           </select>
         </label>
       </div>
-
       <div class="info-panel">
         <b>Player 1:</b> W/A/S/D or arrow keys
-        <br><b>Player 2:</b> I/J/K/L
-        <br>5 laps · Manual steering · Track barriers enabled
+        <br>
+        <b>Player 2:</b> I/J/K/L
+        <br>
+        5 laps · Manual steering · Track barriers enabled
       </div>
-
       <button id="startRaceButton" class="big pink">🏎️ START RACE</button>
     </section>
 
@@ -145,34 +147,30 @@
 
       <canvas id="raceCanvas" width="1000" height="650"></canvas>
 
-      <!-- MOBILE TOUCH CONTROLS -->
       <div class="mobile-controls">
-
-        <div class="joystick-area">
-          <div
-            id="touchJoystick"
-            class="joystick-base"
-            aria-label="Steering joystick"
-          >
-            <div id="touchStick" class="joystick-knob">
-              <span>✥</span>
-            </div>
+        <div class="touch-pad">
+          <button id="touchUp" class="touch-arrow" type="button" aria-label="Accelerate">▲</button>
+          <div class="touch-middle">
+            <button id="touchLeft" class="touch-arrow" type="button" aria-label="Steer left">◀</button>
+            <button id="touchDown" class="touch-arrow" type="button" aria-label="Brake and reverse">▼</button>
+            <button id="touchRight" class="touch-arrow" type="button" aria-label="Steer right">▶</button>
           </div>
-          <span class="control-caption">STEER</span>
         </div>
 
-        <div class="mobile-music-area">
-          <button
-            id="mobileMusicButton"
-            class="mobile-music-button"
-            type="button"
-            aria-label="Toggle music"
+        <div class="touch-transparency-control">
+          <label for="touchTransparencySlider">
+            Button Transparency:
+            <strong id="touchTransparencyValue">65%</strong>
+          </label>
+          <input
+            type="range"
+            id="touchTransparencySlider"
+            min="0"
+            max="90"
+            step="5"
+            value="65"
           >
-            🎵
-          </button>
-          <span class="control-caption">MUSIC</span>
         </div>
-
       </div>
 
       <div class="controls">
@@ -201,7 +199,6 @@
       <p id="winnerMessage"></p>
       <button id="replayButton" class="pink">Race Again</button>
       <button id="winnerExitButton" class="orange">Back to Menu</button>
-      <script src="script.js"></script>
     </div>
   </div>
 </div>
