@@ -10,6 +10,77 @@
   <link rel="stylesheet" href="style.css">
   <link rel="apple-touch-icon" href="rocket-icon.png">
   <link rel="icon" type="image/png" href="rocket-icon.png">
+
+  <style>
+    /* Mobile racing controls */
+    .mobile-controls {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      z-index: 1000;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding: 0 22px;
+      box-sizing: border-box;
+      pointer-events: none;
+    }
+
+    .touch-steering,
+    .touch-pedals {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      pointer-events: auto;
+    }
+
+    .mobile-controls .touch-arrow {
+      width: 64px;
+      height: 64px;
+      font-size: 26px;
+      border-radius: 16px;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      opacity: var(--touch-opacity, 0.35);
+    }
+
+    .touch-transparency-control {
+      margin: 18px 0;
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      max-width: 360px;
+    }
+
+    .touch-transparency-control label {
+      display: block;
+      margin-bottom: 10px;
+    }
+
+    .touch-transparency-control input {
+      width: 100%;
+    }
+
+    @media (max-width: 700px) {
+      .mobile-controls {
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+
+      .mobile-controls .touch-arrow {
+        width: 56px;
+        height: 56px;
+        font-size: 23px;
+      }
+
+      .touch-steering,
+      .touch-pedals {
+        gap: 8px;
+      }
+    }
+  </style>
 </head>
 <body>
 
@@ -91,6 +162,7 @@
 
     <section id="raceMenu" class="screen">
       <h2>🏁 Race Setup</h2>
+
       <div class="setup-grid">
         <label>Track
           <select id="trackSelect">
@@ -100,6 +172,7 @@
             <option value="trapezoid">Trapezoid Circuit</option>
           </select>
         </label>
+
         <label>Difficulty
           <select id="difficultySelect">
             <option value="easy">Easy</option>
@@ -107,6 +180,7 @@
             <option value="hard">Hard</option>
           </select>
         </label>
+
         <label>Background
           <select id="backgroundSelect">
             <option value="normal">Green Fields</option>
@@ -114,6 +188,7 @@
             <option value="desert">Desert</option>
           </select>
         </label>
+
         <label>Players
           <select id="playerCount">
             <option value="1">1 Player</option>
@@ -121,6 +196,7 @@
           </select>
         </label>
       </div>
+
       <div class="info-panel">
         <b>Player 1:</b> W/A/S/D or arrow keys
         <br>
@@ -128,6 +204,24 @@
         <br>
         5 laps · Manual steering · Track barriers enabled
       </div>
+
+      <!-- Transparency setting moved into Race Setup -->
+      <div class="touch-transparency-control">
+        <label for="touchTransparencySlider">
+          Button Transparency:
+          <strong id="touchTransparencyValue">65%</strong>
+        </label>
+
+        <input
+          type="range"
+          id="touchTransparencySlider"
+          min="0"
+          max="90"
+          step="5"
+          value="65"
+        >
+      </div>
+
       <button id="startRaceButton" class="big pink">🏎️ START RACE</button>
     </section>
 
@@ -159,30 +253,41 @@
 
       <canvas id="raceCanvas" width="1000" height="650"></canvas>
 
+      <!-- Mobile controls: steering on the left, pedals on the right -->
       <div class="mobile-controls">
-        <div class="touch-pad">
-          <button id="touchUp" class="touch-arrow" type="button" aria-label="Accelerate">▲</button>
-          <div class="touch-middle">
-            <button id="touchLeft" class="touch-arrow" type="button" aria-label="Steer left">◀</button>
-            <button id="touchDown" class="touch-arrow" type="button" aria-label="Brake and reverse">▼</button>
-            <button id="touchRight" class="touch-arrow" type="button" aria-label="Steer right">▶</button>
-          </div>
+
+        <div class="touch-steering">
+          <button
+            id="touchLeft"
+            class="touch-arrow"
+            type="button"
+            aria-label="Steer left"
+          >◀</button>
+
+          <button
+            id="touchRight"
+            class="touch-arrow"
+            type="button"
+            aria-label="Steer right"
+          >▶</button>
         </div>
 
-        <div class="touch-transparency-control">
-          <label for="touchTransparencySlider">
-            Button Transparency:
-            <strong id="touchTransparencyValue">65%</strong>
-          </label>
-          <input
-            type="range"
-            id="touchTransparencySlider"
-            min="0"
-            max="90"
-            step="5"
-            value="65"
-          >
+        <div class="touch-pedals">
+          <button
+            id="touchUp"
+            class="touch-arrow"
+            type="button"
+            aria-label="Accelerate"
+          >▲</button>
+
+          <button
+            id="touchDown"
+            class="touch-arrow"
+            type="button"
+            aria-label="Brake and reverse"
+          >▼</button>
         </div>
+
       </div>
 
       <div class="controls">
@@ -216,6 +321,6 @@
 </div>
 
 <script src="script.js"></script>
-  
+
 </body>
 </html>
