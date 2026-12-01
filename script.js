@@ -1,3 +1,5 @@
+// PART 1 OF 5
+// Start at the top of the JavaScript panel.
 
 // =====================================================
 // ROCKET WHEELS - COMPLETE UPDATED JAVASCRIPT
@@ -5,7 +7,9 @@
 // 3-second countdown + half-second GO! display
 // Garage, upgrades, bots, collisions, bosses, multiplayer
 // AFK chamber, race results, saving and dual music system
-// FIXED: Mobile joystick uses the existing HTML controls
+// UPDATED: Four-button mobile touch controls
+// UPDATED: 3-second bot passing and blocking cooldowns
+// UPDATED: Music control panel hides during races
 // FIXED: Mobile music button is connected and synchronized
 // =====================================================
 
@@ -304,50 +308,42 @@ let musicVolume = 0.45;
 const musicFadeFrames = new Map();
 
 function fadeAudioTo(audio, target, duration = 900, pauseAfter = false) {
+  target = Math.max(0, Math.min(1, Number(target) || 0));
+
   if (musicFadeFrames.has(audio)) {
     cancelAnimationFrame(musicFadeFrames.get(audio));
     musicFadeFrames.delete(audio);
   }
 
-  const startVolume = audio.volume;
+  const startVolume = Math.max(
+    0,
+    Math.min(1, Number(audio.volume) || 0)
+  );
+
   const startTime = performance.now();
 
   function fadeStep(now) {
     const progress = Math.min(1, (now - startTime) / duration);
+    const nextVolume = startVolume + (target - startVolume) * progress;
 
-    audio.volume =
-      startVolume + (target - startVolume) * progress;
+    audio.volume = Math.max(0, Math.min(1, nextVolume));
 
     if (progress < 1) {
-      musicFadeFrames.set(
-        audio,
-        requestAnimationFrame(fadeStep)
-      );
+      musicFadeFrames.set(audio, requestAnimationFrame(fadeStep));
     } else {
       musicFadeFrames.delete(audio);
-      audio.volume = target;
+      audio.volume = Math.max(0, Math.min(1, target));
 
-      if (pauseAfter && target === 0) {
-        audio.pause();
-      }
+      if (pauseAfter && target === 0) audio.pause();
     }
   }
 
-  musicFadeFrames.set(
-    audio,
-    requestAnimationFrame(fadeStep)
-  );
+  musicFadeFrames.set(audio, requestAnimationFrame(fadeStep));
 }
 
 function getMusicForScreen(screenName) {
-  if (screenName === 'home' || screenName === 'garage') {
-    return menuMusic;
-  }
-
-  if (screenName === 'race') {
-    return raceMusic;
-  }
-
+  if (screenName === 'home' || screenName === 'garage') return menuMusic;
+  if (screenName === 'race') return raceMusic;
   return null;
 }
 
@@ -366,15 +362,12 @@ function updateRocketMusic(screenName) {
     return;
   }
 
-  const otherMusic =
-    selectedMusic === menuMusic ? raceMusic : menuMusic;
-
+  const otherMusic = selectedMusic === menuMusic ? raceMusic : menuMusic;
   fadeAudioTo(otherMusic, 0, 900, true);
 
   if (selectedMusic.paused) {
     selectedMusic.play().then(() => {
-      if (!musicEnabled) return;
-      fadeAudioTo(selectedMusic, musicVolume, 1200);
+      if (musicEnabled) fadeAudioTo(selectedMusic, musicVolume, 1200);
     }).catch((error) => {
       console.log('Music waiting for player interaction:', error);
     });
@@ -392,17 +385,12 @@ function syncMusicButtons() {
   const mobileButton = $('mobileMusicButton');
 
   if (desktopButton) {
-    desktopButton.textContent = musicEnabled
-      ? '🎵 Music: ON'
-      : '🔇 Music: OFF';
+    desktopButton.textContent = musicEnabled ? '🎵 Music: ON' : '🔇 Music: OFF';
   }
 
   if (mobileButton) {
     mobileButton.textContent = musicEnabled ? '🎵' : '🔇';
-    mobileButton.setAttribute(
-      'aria-label',
-      musicEnabled ? 'Turn music off' : 'Turn music on'
-    );
+    mobileButton.setAttribute('aria-label', musicEnabled ? 'Turn music off' : 'Turn music on');
     mobileButton.title = musicEnabled ? 'Music ON' : 'Music OFF';
   }
 }
@@ -464,7 +452,6 @@ function createMusicControls() {
 
   volume.addEventListener('input', () => {
     musicVolume = Number(volume.value) / 100;
-
     const activeMusic = getMusicForScreen(currentScreen);
 
     if (musicEnabled && activeMusic && !activeMusic.paused) {
@@ -477,7 +464,6 @@ function createMusicControls() {
 
 createMusicControls();
 
-// Connect the music button already present in the HTML.
 const mobileMusicButton = $('mobileMusicButton');
 
 if (mobileMusicButton) {
@@ -495,11 +481,7 @@ if (mobileMusicButton) {
 function unlockRocketMusic() {
   const activeMusic = getMusicForScreen(currentScreen);
 
-  if (
-    musicEnabled &&
-    activeMusic &&
-    activeMusic.paused
-  ) {
+  if (musicEnabled && activeMusic && activeMusic.paused) {
     updateRocketMusic(currentScreen);
   }
 }
@@ -514,9 +496,7 @@ document.addEventListener('keydown', unlockRocketMusic);
 let currentScreen = 'home';
 
 function showScreen(name) {
-  if (currentScreen === 'afk' && name !== 'afk') {
-    stopAfk();
-  }
+  if (currentScreen === 'afk' && name !== 'afk') stopAfk();
 
   document.querySelectorAll('.screen').forEach((screen) => {
     screen.classList.remove('active');
@@ -533,7 +513,10 @@ function showScreen(name) {
   currentScreen = name;
 
   updateRocketMusic(name);
-  updateJoystickVisibility(name);
+  updateTouchArrowVisibility(name);
+
+  const musicPanel = $('rocketMusicControls');
+  if (musicPanel) musicPanel.style.display = name === 'race' ? 'none' : 'flex';
 
   if (name === 'garage') drawGarage();
   if (name === 'shop') drawShop();
@@ -541,143 +524,85 @@ function showScreen(name) {
   if (name === 'afk') enterAfk();
 }
 
-document.querySelectorAll('[data-screen]').forEach((button) => {
-  button.addEventListener('click', () => {
-    showScreen(button.dataset.screen);
-  });
-});
+document.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-screen]');
+  if (!button) return;
 
-['#legacyMenu', '#extraMenu', '.old-menu-tab', '.duplicate-menu-tab'].forEach((selector) => {
-  document.querySelectorAll(selector).forEach((element) => element.remove());
+  event.preventDefault();
+  showScreen(button.dataset.screen);
 });
 
 // =====================================================
-// MOBILE JOYSTICK - USE EXISTING HTML ELEMENTS
-// touchJoystick and touchStick are already in your HTML.
-// No second joystick is created.
+// MOBILE FOUR-ARROW TOUCH CONTROLS
 // =====================================================
 
-let joystickInput = {
-  x: 0,
-  y: 0,
-  active: false,
-};
+const touchInput = { up: false, down: false, left: false, right: false };
 
-let joystickPad = null;
-let joystickKnob = null;
-let joystickPointerId = null;
-
-function resetJoystick() {
-  joystickInput.x = 0;
-  joystickInput.y = 0;
-  joystickInput.active = false;
-  joystickPointerId = null;
-
-  if (joystickKnob) {
-    joystickKnob.style.transform = 'translate(0, 0)';
-  }
+function resetTouchArrows() {
+  touchInput.up = false;
+  touchInput.down = false;
+  touchInput.left = false;
+  touchInput.right = false;
 }
 
-function createJoystickControls() {
-  joystickPad = $('touchJoystick');
-  joystickKnob = $('touchStick');
+function createTouchArrowControls() {
+  const controls = [
+    ['touchUp', 'up'],
+    ['touchDown', 'down'],
+    ['touchLeft', 'left'],
+    ['touchRight', 'right'],
+  ];// PART 2 OF 5
+// Continue directly after Part 1.
 
-  if (!joystickPad || !joystickKnob) {
-    console.warn(
-      'Mobile joystick not found. Check for touchJoystick and touchStick in your HTML.'
-    );
-    return;
-  }
+  controls.forEach(([id, direction]) => {
+    const button = $(id);
+    if (!button) return;
 
-  joystickPad.style.touchAction = 'none';
-  joystickPad.style.pointerEvents = 'auto';
+    button.style.touchAction = 'none';
 
-  joystickKnob.style.pointerEvents = 'none';
+    button.addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      touchInput[direction] = true;
+      button.classList.add('pressed');
 
-  function moveJoystick(event) {
-    const rect = joystickPad.getBoundingClientRect();
+      try {
+        button.setPointerCapture(event.pointerId);
+      } catch (error) {}
+    });
 
-    const centerX = rect.left + rect.width / 2;
-    const centerY = rect.top + rect.height / 2;
+    const release = (event) => {
+      event.preventDefault();
+      touchInput[direction] = false;
+      button.classList.remove('pressed');
+    };
 
-    let dx = event.clientX - centerX;
-    let dy = event.clientY - centerY;
-
-    const maxDistance = Math.max(
-      20,
-      rect.width / 2 - joystickKnob.offsetWidth / 2 - 8
-    );
-
-    const distance = Math.hypot(dx, dy);
-
-    if (distance > maxDistance) {
-      dx = (dx / distance) * maxDistance;
-      dy = (dy / distance) * maxDistance;
-    }
-
-    joystickInput.x = dx / maxDistance;
-    joystickInput.y = -dy / maxDistance;
-    joystickInput.active = true;
-
-    joystickKnob.style.transform =
-      `translate(${dx}px, ${dy}px)`;
-  }
-
-  joystickPad.addEventListener('pointerdown', (event) => {
-    if (joystickPointerId !== null) return;
-
-    event.preventDefault();
-
-    joystickPointerId = event.pointerId;
-
-    try {
-      joystickPad.setPointerCapture(event.pointerId);
-    } catch (error) {
-      console.warn('Could not capture joystick pointer:', error);
-    }
-
-    moveJoystick(event);
+    button.addEventListener('pointerup', release);
+    button.addEventListener('pointercancel', release);
+    button.addEventListener('lostpointercapture', () => {
+      touchInput[direction] = false;
+      button.classList.remove('pressed');
+    });
   });
-
-  joystickPad.addEventListener('pointermove', (event) => {
-    if (event.pointerId !== joystickPointerId) return;
-
-    event.preventDefault();
-    moveJoystick(event);
-  });
-
-  joystickPad.addEventListener('pointerup', (event) => {
-    if (event.pointerId === joystickPointerId) {
-      resetJoystick();
-    }
-  });
-
-  joystickPad.addEventListener('pointercancel', resetJoystick);
-  joystickPad.addEventListener('lostpointercapture', resetJoystick);
 }
 
-function updateJoystickVisibility(screenName) {
+function updateTouchArrowVisibility(screenName) {
   const controls = document.querySelector('.mobile-controls');
-
   if (!controls) return;
 
-  const visible = screenName === 'race';
+  controls.style.display = screenName === 'race' ? '' : 'none';
 
-  // Empty string lets the CSS media query control the display type.
-  controls.style.display = visible ? '' : 'none';
-
-  if (!visible) {
-    resetJoystick();
+  if (screenName !== 'race') {
+    resetTouchArrows();
   }
 }
 
-createJoystickControls();
+createTouchArrowControls();
+setupTouchTransparency();
 
-// Release controls if the browser tab loses focus.
-window.addEventListener('blur', resetJoystick);
+window.addEventListener('blur', resetTouchArrows);
 
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) resetJoystick();
+  if (document.hidden) resetTouchArrows();
 });
 
 // =====================================================
@@ -1008,13 +933,12 @@ function drawBosses() {
 }
 
 // =====================================================
-// TRACK GENERATION - OVAL
+// TRACK GENERATION - OVAL, TRIANGLE, SQUARE AND TRAPEZOID
 // =====================================================
 
 let trackPath = [];
 let trackType = 'oval';
 let trackLength = 0;
-
 
 function buildTrack() {
   const selectedTrack = $('trackSelect')?.value || 'oval';
@@ -1124,7 +1048,6 @@ function buildTrack() {
   }
 }
 
-
 function trackPoint(progress, lane = 0) {
   const t = ((progress % 1) + 1) % 1;
   const scaled = t * TRACK_SAMPLES;
@@ -1232,7 +1155,9 @@ function drawFlower(x, y, size, seed) {
   }
 
   ctx.fillStyle = '#ffe05b';
-  ctx.beginPath();
+  ctx.beginPath();// PART 3 OF 5
+// Continue directly after Part 2.
+
   ctx.arc(0, 0, size * 0.4, 0, Math.PI * 2);
   ctx.fill();
 
@@ -1262,8 +1187,7 @@ function drawTrack() {
   const backgroundSelect = $('backgroundSelect');
   const background = backgroundSelect ? backgroundSelect.value : 'normal';
 
-  if (background === 'city') ctx.fillStyle = '#606a80';
-  else if (background === 'desert') ctx.fillStyle = '#c8a66c';
+  if (background === 'city') ctx.fillStyle = '#606a80';  else if (background === 'desert') ctx.fillStyle = '#c8a66c';
   else ctx.fillStyle = '#659d64';
 
   ctx.fillRect(0, 0, 1000, 650);
@@ -1383,6 +1307,9 @@ function createCar(options) {
     lane: options.lane,
     targetLane: options.lane,
     passingTimer: 0,
+    passingCooldown: 0,
+    blockingTimer: 0,
+    blockingCooldown: 0,
 
     boostTimer: 0,
     boostCooldown: 1 + Math.random() * 2,
@@ -1431,7 +1358,7 @@ function startRace(isBossRace = false) {
   buildTrack();
   cars = [];
 
-  resetJoystick();
+  resetTouchArrows();
 
   const playerSpeed = playerMaxSpeed();
   const playerCount = $('playerCount');
@@ -1591,26 +1518,26 @@ function updateProgressFromPosition(car) {
 }
 
 // =====================================================
-// PLAYER MOVEMENT - KEYBOARD + MOBILE JOYSTICK
+// PLAYER MOVEMENT - KEYBOARD + MOBILE TOUCH ARROWS
 // =====================================================
 
 function updatePlayer(car, dt) {
   const p1 = car.playerNumber === 1;
 
   const accelerate = p1
-    ? keys.w || keys.arrowup || joystickInput.y > 0.2
+    ? keys.w || keys.arrowup || touchInput.up
     : keys.i;
 
   const brake = p1
-    ? keys.s || keys.arrowdown || joystickInput.y < -0.2
+    ? keys.s || keys.arrowdown || touchInput.down
     : keys.k;
 
   const left = p1
-    ? keys.a || keys.arrowleft
+    ? keys.a || keys.arrowleft || touchInput.left
     : keys.j;
 
   const right = p1
-    ? keys.d || keys.arrowright
+    ? keys.d || keys.arrowright || touchInput.right
     : keys.l;
 
   if (car.spinTimer > 0) {
@@ -1657,9 +1584,7 @@ function updatePlayer(car, dt) {
   const keyboardSteering =
     (right ? 1 : 0) - (left ? 1 : 0);
 
-  const steering = p1 && Math.abs(joystickInput.x) > 0.08
-    ? joystickInput.x
-    : keyboardSteering;
+  const steering = keyboardSteering;
 
   if (Math.abs(steering) > 0.01 && Math.abs(car.speed) > 2) {
     const speedFactor = Math.min(1, Math.abs(car.speed) / 65);
@@ -1720,24 +1645,31 @@ function chooseBotLane(car, dt) {
 
   let botAhead = null;
   let nearestGap = Infinity;
+  let closeCarBehind = null;
+  let nearestBehindGap = Infinity;
 
   for (const other of cars) {
     if (other === car || other.finished) continue;
 
-    const gap = signedProgressDifference(other.progress, car.progress);
-
-    if (gap > 0.001 && gap < 0.045 && gap < nearestGap) {
-      nearestGap = gap;
+    const gapAhead = signedProgressDifference(other.progress, car.progress);
+    if (gapAhead > 0.001 && gapAhead < 0.045 && gapAhead < nearestGap) {
+      nearestGap = gapAhead;
       botAhead = other;
+    }
+
+    const gapBehind = signedProgressDifference(car.progress, other.progress);
+    if (gapBehind > 0.001 && gapBehind < 0.032 && gapBehind < nearestBehindGap) {
+      nearestBehindGap = gapBehind;
+      closeCarBehind = other;
     }
   }
 
   if (botAhead) {
-    if (car.passingTimer <= 0) {
+    if (car.passingTimer <= 0 && car.passingCooldown <= 0) {
       const preferredSide = car.preferredLane >= 0 ? -1 : 1;
-
       car.targetLane = preferredSide * 65;
       car.passingTimer = 1.7;
+      car.passingCooldown = 3.0;
 
       if (car.boostCooldown <= 0) {
         car.boostCooldown = 4 + Math.random() * 3;
@@ -1748,9 +1680,20 @@ function chooseBotLane(car, dt) {
         }
       }
     }
-  } else {
+    return;
+  }
+
+  if (closeCarBehind && car.blockingCooldown <= 0) {
+    car.targetLane = Math.max(-65, Math.min(65, closeCarBehind.lane));
+    car.blockingTimer = 1.2;
+    car.blockingCooldown = 3.0;
+    return;
+  }
+
+  if (car.blockingTimer > 0) return;
+
+  if (car.passingTimer <= 0) {
     car.targetLane = car.preferredLane;
-    car.passingTimer = 0;
   }
 }
 
@@ -1758,6 +1701,10 @@ function updateBot(car, dt) {
   if (car.finished) return;
 
   car.boostCooldown = Math.max(0, car.boostCooldown - dt);
+  car.passingTimer = Math.max(0, car.passingTimer - dt);
+  car.passingCooldown = Math.max(0, car.passingCooldown - dt);
+  car.blockingTimer = Math.max(0, car.blockingTimer - dt);
+  car.blockingCooldown = Math.max(0, car.blockingCooldown - dt);
 
   if (car.boostTimer > 0) {
     car.boostTimer = Math.max(0, car.boostTimer - dt);
@@ -1806,7 +1753,8 @@ function updateBot(car, dt) {
 
   const effectiveMaxSpeed = isBoosting
     ? car.maxSpeed * car.boostMultiplier
-    : car.maxSpeed;
+    : car.maxSpeed;// PART 4 OF 5
+// Continue directly after Part 3.
 
   const effectiveAcceleration = isBoosting
     ? car.acceleration * 1.4
@@ -2096,7 +2044,7 @@ function finishRace() {
   raceRunning = false;
   raceCountdownActive = false;
 
-  resetJoystick();
+  resetTouchArrows();
 
   updateRocketMusic('results');
 
@@ -2207,10 +2155,6 @@ function gameLoop(now) {
   const dt = Math.min((now - lastFrame) / 1000, 0.035);
   lastFrame = now;
 
-  // -----------------------------------------------
-  // COUNTDOWN PHASE
-  // -----------------------------------------------
-
   if (raceCountdownActive) {
     raceGoTimer += dt;
 
@@ -2251,11 +2195,13 @@ function gameLoop(now) {
     return;
   }
 
-  // -----------------------------------------------
-  // NORMAL RACE PHASE
-  // -----------------------------------------------
+  const playerOne = cars.find(
+    (car) => car.isPlayer && car.playerNumber === 1
+  );
 
   cars.forEach((car) => {
+    if (playerOne && playerOne.finished) return;
+
     car.collisionCooldown = Math.max(
       0,
       car.collisionCooldown - dt
@@ -2270,10 +2216,17 @@ function gameLoop(now) {
     }
   });
 
-  resolveCarCollisions();
+  if (!playerOne || !playerOne.finished) {
+    resolveCarCollisions();
+  }
 
   drawRace();
   updateHud();
+
+  if (playerOne && playerOne.finished) {
+    finishRace();
+    return;
+  }
 
   const everyoneFinished =
     cars.length > 0 && cars.every((car) => car.finished);
@@ -2356,7 +2309,7 @@ addButtonListener('exitRaceButton', () => {
   raceRunning = false;
   raceCountdownActive = false;
 
-  resetJoystick();
+  resetTouchArrows();
 
   if (animationId !== null) {
     cancelAnimationFrame(animationId);
@@ -2399,7 +2352,6 @@ addButtonListener('winnerExitButton', () => {
 // INITIALIZE ROCKET WHEELS
 // =====================================================
 
-
 const trackMenu = $('trackSelect');
 
 if (trackMenu) {
@@ -2426,7 +2378,6 @@ if (trackMenu) {
   }
 }
 
-
 updateCash();
 drawGarage();
 drawShop();
@@ -2436,4 +2387,179 @@ showScreen('home');
 saveGame();
 
 console.log('🚀 Rocket Wheels loaded successfully!');
-console.log("ROCKET WHEELS JAVASCRIPT IS RUNNING!");
+console.log("ROCKET WHEELS JAVASCRIPT IS RUNNING!");// =====================================================
+// MOBILE BUTTON TRANSPARENCY SLIDER
+// =====================================================
+
+function setupTouchTransparency() {
+  const slider = $('touchTransparencySlider');
+  const valueLabel = $('touchTransparencyValue');
+
+  if (!slider) return;
+
+  function updateTransparency() {
+    const transparency = Math.max(
+      0,
+      Math.min(90, Number(slider.value) || 0)
+    );
+
+    const opacity = 1 - transparency / 100;
+
+    document.documentElement.style.setProperty(
+      '--touch-opacity',
+      String(opacity)
+    );
+
+    if (valueLabel) {
+      valueLabel.textContent = `${transparency}%`;
+    }
+  }
+
+  slider.addEventListener('input', updateTransparency);
+  updateTransparency();
+}
+// =====================================================
+// ROCKET WHEELS - LANDSCAPE MOBILE CONTROLS
+// Left side: LEFT / RIGHT
+// Right side: ACCELERATE / BRAKE
+// =====================================================
+
+function setupLandscapeTouchLayout() {
+  const controls = document.querySelector('.mobile-controls');
+
+  const leftButton = $('touchLeft');
+  const rightButton = $('touchRight');
+  const accelerateButton = $('touchUp');
+  const brakeButton = $('touchDown');
+
+  if (
+    !controls ||
+    !leftButton ||
+    !rightButton ||
+    !accelerateButton ||
+    !brakeButton
+  ) {
+    console.warn('Could not find all four touch buttons.');
+    return;
+  }
+
+  // Add layout styling
+  if (!$('rocketWheelsTouchLayoutStyles')) {
+    const style = document.createElement('style');
+    style.id = 'rocketWheelsTouchLayoutStyles';
+
+    style.textContent = `
+      .mobile-controls {
+        position: fixed !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: max(12px, env(safe-area-inset-bottom)) !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+        padding: 0 16px !important;
+        display: none;
+        flex-direction: row !important;
+        align-items: flex-end !important;
+        justify-content: space-between !important;
+        gap: 12px !important;
+        z-index: 10000 !important;
+        pointer-events: none !important;
+      }
+
+      .rw-touch-side {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 10px !important;
+        pointer-events: auto !important;
+      }
+
+      .rw-touch-side button {
+        min-width: clamp(58px, 10vw, 92px) !important;
+        min-height: clamp(52px, 11vh, 82px) !important;
+        padding: 8px 10px !important;
+        border: 2px solid white !important;
+        border-radius: 14px !important;
+        background: rgba(31, 35, 58, var(--touch-opacity, .72)) !important;
+        color: white !important;
+        font: 900 clamp(11px, 1.7vw, 15px) Arial, sans-serif !important;
+        touch-action: none !important;
+        user-select: none !important;
+        -webkit-user-select: none !important;
+        -webkit-tap-highlight-color: transparent !important;
+        box-shadow: 0 3px 9px rgba(0,0,0,.28) !important;
+      }
+
+      .rw-touch-side button.pressed {
+        transform: scale(.94) !important;
+        background: rgba(255, 225, 59, var(--touch-opacity, .82)) !important;
+        color: #191725 !important;
+        border-color: #ffe13b !important;
+      }
+
+      .rw-touch-pedals button {
+        min-width: clamp(70px, 12vw, 112px) !important;
+      }
+
+      @media (orientation: portrait) {
+        .mobile-controls {
+          padding-left: 8px !important;
+          padding-right: 8px !important;
+        }
+
+        .rw-touch-side {
+          gap: 6px !important;
+        }
+
+        .rw-touch-side button {
+          min-width: 54px !important;
+          min-height: 50px !important;
+          padding: 6px !important;
+          font-size: 10px !important;
+        }
+      }
+    `;
+
+    document.head.appendChild(style);
+  }
+
+  // Create the two control groups
+  let steering = $('rwTouchSteering');
+  let pedals = $('rwTouchPedals');
+
+  if (!steering) {
+    steering = document.createElement('div');
+    steering.id = 'rwTouchSteering';
+    steering.className = 'rw-touch-side rw-touch-steering';
+  }
+
+  if (!pedals) {
+    pedals = document.createElement('div');
+    pedals.id = 'rwTouchPedals';
+    pedals.className = 'rw-touch-side rw-touch-pedals';
+  }
+
+  // Put the existing buttons into their groups
+  steering.append(leftButton, rightButton);
+  pedals.append(accelerateButton, brakeButton);
+
+  controls.append(steering, pedals);
+
+  // Button labels
+  leftButton.textContent = '◀ LEFT';
+  rightButton.textContent = 'RIGHT ▶';
+  accelerateButton.textContent = 'ACCELERATE';
+  brakeButton.textContent = 'BRAKE';
+
+  // Accessibility labels
+  leftButton.setAttribute('aria-label', 'Steer left');
+  rightButton.setAttribute('aria-label', 'Steer right');
+  accelerateButton.setAttribute('aria-label', 'Accelerate');
+  brakeButton.setAttribute('aria-label', 'Brake');
+
+  controls.style.display =
+    currentScreen === 'race' ? 'flex' : 'none';
+}
+
+setupLandscapeTouchLayout();
