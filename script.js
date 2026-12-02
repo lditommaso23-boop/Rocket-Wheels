@@ -1,16 +1,11 @@
 // PART 1 OF 5
-// Start at the top of the JavaScript panel.
 
 // =====================================================
 // ROCKET WHEELS - COMPLETE UPDATED JAVASCRIPT
 // 5 laps, bot overtaking boosts, fixed rankings and rewards
-// 3-second countdown + half-second GO! display
 // Garage, upgrades, bots, collisions, bosses, multiplayer
 // AFK chamber, race results, saving and dual music system
-// UPDATED: Four-button mobile touch controls
-// UPDATED: 3-second bot passing and blocking cooldowns
-// UPDATED: Music control panel hides during races
-// FIXED: Mobile music button is connected and synchronized
+// Four-button mobile touch controls
 // =====================================================
 
 const $ = (id) => document.getElementById(id);
@@ -61,12 +56,9 @@ function loadSave() {
   try {
     let stored = localStorage.getItem(SAVE_KEY);
 
-    if (!stored) {
-      stored = localStorage.getItem(OLD_SAVE_KEY);
-    }
+    if (!stored) stored = localStorage.getItem(OLD_SAVE_KEY);
 
     const old = stored ? JSON.parse(stored) : null;
-
     if (!old || typeof old !== 'object') return;
 
     save.cash = Number.isFinite(Number(old.cash))
@@ -100,7 +92,6 @@ function saveGame() {
   } catch (error) {
     console.warn('Could not save Rocket Wheels.', error);
   }
-
   updateCash();
 }
 
@@ -185,7 +176,6 @@ function getUpgrade(category) {
 
   if (!key || !Array.isArray(upgrades[key])) {
     console.error('Unknown upgrade category:', category);
-
     return {
       name: 'Starter',
       speedBonus: 0,
@@ -257,7 +247,6 @@ function updateBotSpeedDisplay() {
     display.style.color = 'white';
     display.style.lineHeight = '1.8';
     display.style.fontFamily = 'Arial, sans-serif';
-
     difficultySelect.insertAdjacentElement('afterend', display);
   }
 
@@ -280,8 +269,6 @@ if ($('difficultySelect')) {
 
 // =====================================================
 // ROCKET WHEELS DUAL MUSIC SYSTEM
-// Menu + Garage: Whispers of the Verdant Grove
-// Racing: Apex Afterdark Phonk
 // =====================================================
 
 const MENU_MUSIC_URL =
@@ -295,16 +282,13 @@ const raceMusic = new Audio(RACE_MUSIC_URL);
 
 menuMusic.loop = true;
 raceMusic.loop = true;
-
 menuMusic.volume = 0;
 raceMusic.volume = 0;
-
 menuMusic.preload = 'auto';
 raceMusic.preload = 'auto';
 
 let musicEnabled = true;
 let musicVolume = 0.45;
-
 const musicFadeFrames = new Map();
 
 function fadeAudioTo(audio, target, duration = 900, pauseAfter = false) {
@@ -315,17 +299,12 @@ function fadeAudioTo(audio, target, duration = 900, pauseAfter = false) {
     musicFadeFrames.delete(audio);
   }
 
-  const startVolume = Math.max(
-    0,
-    Math.min(1, Number(audio.volume) || 0)
-  );
-
+  const startVolume = Math.max(0, Math.min(1, Number(audio.volume) || 0));
   const startTime = performance.now();
 
   function fadeStep(now) {
     const progress = Math.min(1, (now - startTime) / duration);
     const nextVolume = startVolume + (target - startVolume) * progress;
-
     audio.volume = Math.max(0, Math.min(1, nextVolume));
 
     if (progress < 1) {
@@ -333,7 +312,6 @@ function fadeAudioTo(audio, target, duration = 900, pauseAfter = false) {
     } else {
       musicFadeFrames.delete(audio);
       audio.volume = Math.max(0, Math.min(1, target));
-
       if (pauseAfter && target === 0) audio.pause();
     }
   }
@@ -426,7 +404,6 @@ function createMusicControls() {
 
   const button = document.createElement('button');
   button.id = 'musicToggle';
-
   button.style.cssText = `
     padding: 8px 12px;
     border: none;
@@ -543,6 +520,11 @@ function resetTouchArrows() {
   touchInput.down = false;
   touchInput.left = false;
   touchInput.right = false;
+
+  ['touchUp', 'touchDown', 'touchLeft', 'touchRight'].forEach((id) => {
+    const button = $(id);
+    if (button) button.classList.remove('pressed');
+  });
 }
 
 function createTouchArrowControls() {
@@ -551,8 +533,7 @@ function createTouchArrowControls() {
     ['touchDown', 'down'],
     ['touchLeft', 'left'],
     ['touchRight', 'right'],
-  ];// PART 2 OF 5
-// Continue directly after Part 1.
+  ];
 
   controls.forEach(([id, direction]) => {
     const button = $(id);
@@ -587,29 +568,28 @@ function createTouchArrowControls() {
 
 function updateTouchArrowVisibility(screenName) {
   const controls = document.querySelector('.mobile-controls');
-  if (!controls) {
-    console.warn('Mobile controls container not found!');
-    return;
-  }
+  if (!controls) return;
 
-  if (screenName === 'race') {
-    controls.style.display = 'flex';
-  } else {
-    controls.style.display = 'none';
-    resetTouchArrows();
-  }
+  const isSmallScreen = window.matchMedia('(max-width: 900px)').matches;
+  const shouldShow = screenName === 'race' && isSmallScreen;
+
+  controls.style.display = shouldShow ? 'flex' : 'none';
+
+  if (!shouldShow) resetTouchArrows();
 }
 
 createTouchArrowControls();
 setupTouchTransparency();
 
+window.addEventListener('resize', () => {
+  updateTouchArrowVisibility(currentScreen);
+});
+
 window.addEventListener('blur', resetTouchArrows);
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) resetTouchArrows();
-});
-
-// =====================================================
+});// =====================================================
 // CAR DRAWING
 // =====================================================
 
@@ -1009,7 +989,6 @@ function buildTrack() {
   } else {
     for (let i = 0; i < samples; i++) {
       const angle = (i / samples) * Math.PI * 2;
-
       source.push({
         x: 500 + Math.cos(angle) * 315,
         y: 325 + Math.sin(angle) * 205,
@@ -1047,7 +1026,6 @@ function buildTrack() {
   for (let i = 0; i < samples; i++) {
     const a = trackPath[i];
     const b = trackPath[(i + 1) % samples];
-
     trackLength += Math.hypot(b.x - a.x, b.y - a.y);
   }
 }
@@ -1083,7 +1061,6 @@ function trackPoint(progress, lane = 0) {
 function trackAngle(progress) {
   const a = trackPoint(progress);
   const b = trackPoint(progress + 0.002);
-
   return Math.atan2(b.y - a.y, b.x - a.x);
 }
 
@@ -1110,7 +1087,6 @@ function nearestTrackPosition(x, y) {
 
   const nx = -dy / length;
   const ny = dx / length;
-
   const offset = (x - point.x) * nx + (y - point.y) * ny;
 
   return {
@@ -1121,9 +1097,7 @@ function nearestTrackPosition(x, y) {
     nx,
     ny,
   };
-}
-
-// =====================================================
+}// =====================================================
 // FLOWERS AND TRACK DRAWING
 // =====================================================
 
@@ -1159,9 +1133,7 @@ function drawFlower(x, y, size, seed) {
   }
 
   ctx.fillStyle = '#ffe05b';
-  ctx.beginPath();// PART 3 OF 5
-// Continue directly after Part 2.
-
+  ctx.beginPath();
   ctx.arc(0, 0, size * 0.4, 0, Math.PI * 2);
   ctx.fill();
 
@@ -1191,7 +1163,8 @@ function drawTrack() {
   const backgroundSelect = $('backgroundSelect');
   const background = backgroundSelect ? backgroundSelect.value : 'normal';
 
-  if (background === 'city') ctx.fillStyle = '#606a80';  else if (background === 'desert') ctx.fillStyle = '#c8a66c';
+  if (background === 'city') ctx.fillStyle = '#606a80';
+  else if (background === 'desert') ctx.fillStyle = '#c8a66c';
   else ctx.fillStyle = '#659d64';
 
   ctx.fillRect(0, 0, 1000, 650);
@@ -1358,10 +1331,8 @@ function startRace(isBossRace = false) {
   }
 
   raceMode = isBossRace ? 'boss' : 'normal';
-
   buildTrack();
   cars = [];
-
   resetTouchArrows();
 
   const playerSpeed = playerMaxSpeed();
@@ -1470,14 +1441,9 @@ function drawRaceCountdown() {
   ctx.textBaseline = 'middle';
 
   const showingGo = raceGoTimer >= RACE_COUNTDOWN_SECONDS;
-  const message = showingGo
-    ? 'GO!'
-    : String(raceCountdown);
+  const message = showingGo ? 'GO!' : String(raceCountdown);
 
-  ctx.font = showingGo
-    ? 'bold 105px Arial'
-    : 'bold 120px Arial';
-
+  ctx.font = showingGo ? 'bold 105px Arial' : 'bold 120px Arial';
   ctx.lineWidth = 9;
   ctx.strokeStyle = '#20212b';
   ctx.strokeText(message, 500, 325);
@@ -1564,7 +1530,6 @@ function updatePlayer(car, dt) {
     handlePlayerWall(car);
     updateProgressFromPosition(car);
     updateTrail(car);
-
     return;
   }
 
@@ -1585,9 +1550,7 @@ function updatePlayer(car, dt) {
     Math.min(car.maxSpeed, car.speed)
   );
 
-  const keyboardSteering =
-    (right ? 1 : 0) - (left ? 1 : 0);
-
+  const keyboardSteering = (right ? 1 : 0) - (left ? 1 : 0);
   const steering = keyboardSteering;
 
   if (Math.abs(steering) > 0.01 && Math.abs(car.speed) > 2) {
@@ -1623,9 +1586,7 @@ function handlePlayerWall(car) {
 
     car.speed *= 0.72;
   }
-}
-
-// =====================================================
+}// =====================================================
 // BOT OVERTAKING AND SPEED BOOSTS
 // =====================================================
 
@@ -1656,12 +1617,14 @@ function chooseBotLane(car, dt) {
     if (other === car || other.finished) continue;
 
     const gapAhead = signedProgressDifference(other.progress, car.progress);
+
     if (gapAhead > 0.001 && gapAhead < 0.045 && gapAhead < nearestGap) {
       nearestGap = gapAhead;
       botAhead = other;
     }
 
     const gapBehind = signedProgressDifference(car.progress, other.progress);
+
     if (gapBehind > 0.001 && gapBehind < 0.032 && gapBehind < nearestBehindGap) {
       nearestBehindGap = gapBehind;
       closeCarBehind = other;
@@ -1671,6 +1634,7 @@ function chooseBotLane(car, dt) {
   if (botAhead) {
     if (car.passingTimer <= 0 && car.passingCooldown <= 0) {
       const preferredSide = car.preferredLane >= 0 ? -1 : 1;
+
       car.targetLane = preferredSide * 65;
       car.passingTimer = 1.7;
       car.passingCooldown = 3.0;
@@ -1688,7 +1652,11 @@ function chooseBotLane(car, dt) {
   }
 
   if (closeCarBehind && car.blockingCooldown <= 0) {
-    car.targetLane = Math.max(-65, Math.min(65, closeCarBehind.lane));
+    car.targetLane = Math.max(
+      -65,
+      Math.min(65, closeCarBehind.lane)
+    );
+
     car.blockingTimer = 1.2;
     car.blockingCooldown = 3.0;
     return;
@@ -1701,6 +1669,10 @@ function chooseBotLane(car, dt) {
   }
 }
 
+// =====================================================
+// BOT MOVEMENT - INCLUDING SLOWER COLLISION SPINS
+// =====================================================
+
 function updateBot(car, dt) {
   if (car.finished) return;
 
@@ -1710,6 +1682,8 @@ function updateBot(car, dt) {
   car.blockingTimer = Math.max(0, car.blockingTimer - dt);
   car.blockingCooldown = Math.max(0, car.blockingCooldown - dt);
 
+  const isSpinning = car.spinTimer > 0;
+
   if (car.boostTimer > 0) {
     car.boostTimer = Math.max(0, car.boostTimer - dt);
 
@@ -1718,12 +1692,63 @@ function updateBot(car, dt) {
     }
   }
 
-  if (car.spinTimer <= 0) {
+  if (!isSpinning) {
     chooseBotLane(car, dt);
+  } else {
+    // Stop boosting while spinning.
+    car.boostTimer = 0;
+    car.boostMultiplier = 1;
+
+    // Reduce speed during the collision spin.
+    car.speed = Math.max(
+      car.maxSpeed * 0.28,
+      car.speed - car.acceleration * 2.2 * dt
+    );
+
+    car.spinTimer = Math.max(0, car.spinTimer - dt);
+    car.spinAngle += car.spinDirection * 13 * dt;
+
+    if (car.spinTimer === 0) {
+      car.spinAngle = 0;
+    }
   }
 
   car.lane +=
     (car.targetLane - car.lane) * Math.min(1, dt * 2.8);
+
+  const boostAllowed = car.laps < LAP_COUNT - 1;
+  const isBoosting = !isSpinning &&
+    boostAllowed &&
+    car.boostTimer > 0;
+
+  const effectiveMaxSpeed = isSpinning
+    ? car.maxSpeed * 0.28
+    : isBoosting
+      ? car.maxSpeed * car.boostMultiplier
+      : car.maxSpeed;
+
+  const effectiveAcceleration = isBoosting
+    ? car.acceleration * 1.4
+    : car.acceleration;
+
+  if (!isSpinning) {
+    if (car.speed < effectiveMaxSpeed) {
+      car.speed = Math.min(
+        effectiveMaxSpeed,
+        car.speed + effectiveAcceleration * dt
+      );
+    } else if (car.speed > effectiveMaxSpeed) {
+      car.speed = Math.max(
+        effectiveMaxSpeed,
+        car.speed - 55 * dt
+      );
+    }
+  } else {
+    car.speed = Math.max(
+      effectiveMaxSpeed,
+      Math.min(car.speed, effectiveMaxSpeed)
+    );
+  }
 
   const oldProgress = car.progress;
   const advance = (car.speed * dt) / trackLength;
@@ -1740,41 +1765,8 @@ function updateBot(car, dt) {
     next.x - target.x
   );
 
-  if (car.spinTimer > 0) {
-    car.spinTimer = Math.max(0, car.spinTimer - dt);
-    car.spinAngle += car.spinDirection * 13 * dt;
-
-    if (car.spinTimer === 0) {
-      car.spinAngle = 0;
-    }
-  }
-
   car.previousProgress = oldProgress;
   car.progress = newProgress;
-
-  const boostAllowed = car.laps < LAP_COUNT - 1;
-  const isBoosting = boostAllowed && car.boostTimer > 0;
-
-  const effectiveMaxSpeed = isBoosting
-    ? car.maxSpeed * car.boostMultiplier
-    : car.maxSpeed;// PART 4 OF 5
-// Continue directly after Part 3.
-
-  const effectiveAcceleration = isBoosting
-    ? car.acceleration * 1.4
-    : car.acceleration;
-
-  if (car.speed < effectiveMaxSpeed) {
-    car.speed = Math.min(
-      effectiveMaxSpeed,
-      car.speed + effectiveAcceleration * dt
-    );
-  } else if (car.speed > effectiveMaxSpeed) {
-    car.speed = Math.max(
-      effectiveMaxSpeed,
-      car.speed - 55 * dt
-    );
-  }
 
   checkLapCrossing(car, oldProgress, newProgress);
   updateTrail(car);
@@ -1955,7 +1947,6 @@ function ordinal(number) {
   if (number === 1) return '1st';
   if (number === 2) return '2nd';
   if (number === 3) return '3rd';
-
   return number + 'th';
 }
 
@@ -1969,7 +1960,6 @@ function getRanking() {
     .sort((a, b) => {
       const progressA = a.laps + a.progress;
       const progressB = b.laps + b.progress;
-
       return progressB - progressA;
     });
 
@@ -2019,7 +2009,6 @@ function getMedal(position) {
   if (position === 1) return '🥇 GOLD MEDAL';
   if (position === 2) return '🥈 SILVER MEDAL';
   if (position === 3) return '🥉 BRONZE MEDAL';
-
   return '🏅 PARTICIPATION MEDAL';
 }
 
@@ -2049,7 +2038,6 @@ function finishRace() {
   raceCountdownActive = false;
 
   resetTouchArrows();
-
   updateRocketMusic('results');
 
   if (animationId !== null) {
@@ -2058,12 +2046,10 @@ function finishRace() {
   }
 
   const players = cars.filter((car) => car.isPlayer);
-
   if (!players.length) return;
 
   const ranking = getRanking();
   const rewardMultiplier = multiplier();
-
   let totalReward = 0;
 
   const results = players.map((player) => {
@@ -2133,23 +2119,14 @@ function finishRace() {
   const replayButton = $('replayButton');
   const exitButton = $('winnerExitButton');
 
-  if (replayButton) {
-    replayButton.textContent = '🔄 PLAY AGAIN';
-  }
-
-  if (exitButton) {
-    exitButton.textContent = '🚪 EXIT TO MENU';
-  }
+  if (replayButton) replayButton.textContent = '🔄 PLAY AGAIN';
+  if (exitButton) exitButton.textContent = '🚪 EXIT TO MENU';
 
   const raceStatus = $('raceStatus');
   if (raceStatus) raceStatus.textContent = 'Race finished!';
 
-  if (winnerModal) {
-    winnerModal.classList.remove('hidden');
-  }
-}
-
-// =====================================================
+  if (winnerModal) winnerModal.classList.remove('hidden');
+}// =====================================================
 // GAME LOOP - COUNTDOWN AND RACING
 // =====================================================
 
@@ -2163,8 +2140,7 @@ function gameLoop(now) {
     raceGoTimer += dt;
 
     if (raceGoTimer < RACE_COUNTDOWN_SECONDS) {
-      raceCountdown =
-        3 - Math.floor(raceGoTimer);
+      raceCountdown = 3 - Math.floor(raceGoTimer);
 
       const raceStatus = $('raceStatus');
       if (raceStatus) {
@@ -2204,6 +2180,7 @@ function gameLoop(now) {
   );
 
   cars.forEach((car) => {
+    // End the race immediately when Player 1 finishes.
     if (playerOne && playerOne.finished) return;
 
     car.collisionCooldown = Math.max(
@@ -2275,7 +2252,6 @@ function enterAfk() {
       afkEarned += 5;
 
       addCash(5);
-
       afkSeconds = 60;
     }
 
@@ -2363,7 +2339,7 @@ if (trackMenu) {
     { value: 'oval', label: 'Oval Circuit' },
     { value: 'trapezoid', label: 'Trapezoid Circuit' },
     { value: 'triangle', label: 'Triangle Circuit' },
-    { value: 'square', label: 'Square Circuit' }
+    { value: 'square', label: 'Square Circuit' },
   ];
 
   tracks.forEach((track) => {
@@ -2391,7 +2367,9 @@ showScreen('home');
 saveGame();
 
 console.log('🚀 Rocket Wheels loaded successfully!');
-console.log("ROCKET WHEELS JAVASCRIPT IS RUNNING!");// =====================================================
+console.log('ROCKET WHEELS JAVASCRIPT IS RUNNING!');
+
+// =====================================================
 // MOBILE BUTTON TRANSPARENCY SLIDER
 // =====================================================
 
@@ -2422,6 +2400,7 @@ function setupTouchTransparency() {
   slider.addEventListener('input', updateTransparency);
   updateTransparency();
 }
+
 // =====================================================
 // ROCKET WHEELS - LANDSCAPE MOBILE CONTROLS
 // Left side: LEFT / RIGHT
@@ -2447,7 +2426,6 @@ function setupLandscapeTouchLayout() {
     return;
   }
 
-  // Add layout styling
   if (!$('rocketWheelsTouchLayoutStyles')) {
     const style = document.createElement('style');
     style.id = 'rocketWheelsTouchLayoutStyles';
@@ -2528,7 +2506,6 @@ function setupLandscapeTouchLayout() {
     document.head.appendChild(style);
   }
 
-  // Create the two control groups
   let steering = $('rwTouchSteering');
   let pedals = $('rwTouchPedals');
 
@@ -2544,26 +2521,23 @@ function setupLandscapeTouchLayout() {
     pedals.className = 'rw-touch-side rw-touch-pedals';
   }
 
-  // Put the existing buttons into their groups
   steering.append(leftButton, rightButton);
   pedals.append(accelerateButton, brakeButton);
 
   controls.append(steering, pedals);
 
-  // Button labels
   leftButton.textContent = '◀ LEFT';
   rightButton.textContent = 'RIGHT ▶';
   accelerateButton.textContent = 'ACCELERATE';
   brakeButton.textContent = 'BRAKE';
 
-  // Accessibility labels
   leftButton.setAttribute('aria-label', 'Steer left');
   rightButton.setAttribute('aria-label', 'Steer right');
   accelerateButton.setAttribute('aria-label', 'Accelerate');
   brakeButton.setAttribute('aria-label', 'Brake');
 
-  controls.style.display =
-    currentScreen === 'race' ? 'flex' : 'none';
+  // Use the same screen-size check as the visibility function.
+  updateTouchArrowVisibility(currentScreen);
 }
 
 setupLandscapeTouchLayout();
